@@ -1,0 +1,162 @@
+openapi: 3.0.3
+info:
+  title: Chatbot MCP Integration API
+  description: API for conversational task management with MCP integration
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000
+    description: Development server
+  - url: https://api.chatbot.example.com
+    description: Production server
+
+paths:
+  /api/{user_id}/chat:
+    post:
+      summary: Send a message to the chatbot
+      description: Process a user message and return the chatbot response with any tool calls
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: Unique identifier for the requesting user
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - message
+              properties:
+                message:
+                  type: string
+                  description: User's natural language message
+                  example: "Add a task to buy groceries"
+                conversation_id:
+                  type: string
+                  description: Optional conversation identifier to continue an existing conversation
+                  example: "abc123-def456-ghi789"
+                timestamp:
+                  type: string
+                  format: date-time
+                  description: ISO 8601 timestamp of message
+                  example: "2026-02-07T10:00:00Z"
+      responses:
+        '200':
+          description: Successful response from the chatbot
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - response
+                  - conversation_id
+                  - status
+                  - timestamp
+                properties:
+                  response:
+                    type: string
+                    description: Bot's natural language response
+                    example: "I've created a task to buy groceries for you."
+                  conversation_id:
+                    type: string
+                    description: Identifier for the conversation thread
+                    example: "abc123-def456-ghi789"
+                  tool_calls:
+                    type: array
+                    description: List of tool calls made during processing
+                    items:
+                      type: object
+                      properties:
+                        tool_name:
+                          type: string
+                          description: Name of MCP tool called
+                          example: "add_task"
+                        parameters:
+                          type: object
+                          description: Parameters passed to the tool
+                        result:
+                          type: object
+                          description: Result of the tool call
+                  status:
+                    type: string
+                    enum: [success, error]
+                    description: Status of the operation
+                  timestamp:
+                    type: string
+                    format: date-time
+                    description: ISO 8601 timestamp of response
+                    example: "2026-02-07T10:00:05Z"
+        '400':
+          description: Bad request - malformed request body
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    description: Error message
+                    example: "Request body is malformed"
+                  code:
+                    type: string
+                    description: Error code
+                    example: "INVALID_REQUEST"
+        '401':
+          description: Unauthorized - invalid or expired JWT token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    description: Error message
+                    example: "Invalid or expired token"
+                  code:
+                    type: string
+                    description: Error code
+                    example: "UNAUTHORIZED"
+        '403':
+          description: Forbidden - user attempting to access another user's conversations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    description: Error message
+                    example: "Access denied"
+                  code:
+                    type: string
+                    description: Error code
+                    example: "FORBIDDEN"
+        '500':
+          description: Internal server error during processing
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    description: Error message
+                    example: "An unexpected error occurred"
+                  code:
+                    type: string
+                    description: Error code
+                    example: "INTERNAL_ERROR"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token for authentication
+
+security:
+  - bearerAuth: []
